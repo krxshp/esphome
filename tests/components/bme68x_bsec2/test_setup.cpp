@@ -45,6 +45,8 @@ TEST_F(BSEC2SetupTest, SetupSucceedsWhenSubscriptionStatusIsOk) {
   this->configure_ulp_hub_with_lp_overrides();
   this->component.setup();
   EXPECT_FALSE(this->component.is_failed());
+  // setup() disables the loop after a successful subscription.
+  EXPECT_TRUE(this->component.is_idle());
 }
 
 TEST_F(BSEC2SetupTest, SampleRateMismatchContinuesForUlpHubWithLpOverrides) {
@@ -52,6 +54,7 @@ TEST_F(BSEC2SetupTest, SampleRateMismatchContinuesForUlpHubWithLpOverrides) {
   bsec2_double::update_subscription_status = BSEC_W_SU_SAMPLERATEMISMATCH;
   this->component.setup();
   EXPECT_FALSE(this->component.is_failed());
+  EXPECT_TRUE(this->component.is_idle());
 }
 
 TEST_F(BSEC2SetupTest, SampleRateMismatchContinuesWhenOnlyTemperatureOverridesToLp) {
@@ -60,10 +63,40 @@ TEST_F(BSEC2SetupTest, SampleRateMismatchContinuesWhenOnlyTemperatureOverridesTo
   bsec2_double::update_subscription_status = BSEC_W_SU_SAMPLERATEMISMATCH;
   this->component.setup();
   EXPECT_FALSE(this->component.is_failed());
+  EXPECT_TRUE(this->component.is_idle());
+}
+
+TEST_F(BSEC2SetupTest, SampleRateMismatchContinuesWhenOnlyPressureOverridesToLp) {
+  this->component.set_sample_rate(SAMPLE_RATE_ULP);
+  this->component.set_pressure_sample_rate(SAMPLE_RATE_LP);
+  bsec2_double::update_subscription_status = BSEC_W_SU_SAMPLERATEMISMATCH;
+  this->component.setup();
+  EXPECT_FALSE(this->component.is_failed());
+  EXPECT_TRUE(this->component.is_idle());
+}
+
+TEST_F(BSEC2SetupTest, SampleRateMismatchContinuesWhenOnlyHumidityOverridesToLp) {
+  this->component.set_sample_rate(SAMPLE_RATE_ULP);
+  this->component.set_humidity_sample_rate(SAMPLE_RATE_LP);
+  bsec2_double::update_subscription_status = BSEC_W_SU_SAMPLERATEMISMATCH;
+  this->component.setup();
+  EXPECT_FALSE(this->component.is_failed());
+  EXPECT_TRUE(this->component.is_idle());
 }
 
 TEST_F(BSEC2SetupTest, SampleRateMismatchFailsWithoutAnLpOverride) {
   this->component.set_sample_rate(SAMPLE_RATE_ULP);
+  bsec2_double::update_subscription_status = BSEC_W_SU_SAMPLERATEMISMATCH;
+  this->component.setup();
+  EXPECT_TRUE(this->component.is_failed());
+  EXPECT_FALSE(this->component.is_idle());
+}
+
+TEST_F(BSEC2SetupTest, SampleRateMismatchFailsWhenSensorsStayOnUlp) {
+  this->component.set_sample_rate(SAMPLE_RATE_ULP);
+  this->component.set_temperature_sample_rate(SAMPLE_RATE_ULP);
+  this->component.set_pressure_sample_rate(SAMPLE_RATE_ULP);
+  this->component.set_humidity_sample_rate(SAMPLE_RATE_ULP);
   bsec2_double::update_subscription_status = BSEC_W_SU_SAMPLERATEMISMATCH;
   this->component.setup();
   EXPECT_TRUE(this->component.is_failed());
@@ -80,6 +113,13 @@ TEST_F(BSEC2SetupTest, SampleRateMismatchFailsOnAnLpHub) {
 TEST_F(BSEC2SetupTest, OtherSubscriptionErrorsStayFatalOnAnUlpHubWithLpOverrides) {
   this->configure_ulp_hub_with_lp_overrides();
   bsec2_double::update_subscription_status = BSEC_E_SU_SAMPLERATELIMITS;
+  this->component.setup();
+  EXPECT_TRUE(this->component.is_failed());
+}
+
+TEST_F(BSEC2SetupTest, InfoStatusForNoSubscribedOutputsStaysFatal) {
+  this->configure_ulp_hub_with_lp_overrides();
+  bsec2_double::update_subscription_status = BSEC_I_SU_SUBSCRIBEDOUTPUTGATES;
   this->component.setup();
   EXPECT_TRUE(this->component.is_failed());
 }
