@@ -58,9 +58,13 @@ void BME68xBSEC2Component::setup() {
 
   this->update_subscription_();
   if (this->bsec_status_ != BSEC_OK) {
-    this->mark_failed();
-    ESP_LOGE(TAG, "bsec_update_subscription_m failed: status %d", this->bsec_status_);
-    return;
+    if (this->sample_rate_mismatch_is_expected_ulp_lp_override_()) {
+      ESP_LOGW(TAG, "Sample rate mismatch (BSEC2 status %d) for an LP override on a ULP hub", this->bsec_status_);
+    } else {
+      this->mark_failed();
+      ESP_LOGE(TAG, "bsec_update_subscription_m failed: status %d", this->bsec_status_);
+      return;
+    }
   }
 
   this->disable_loop();
@@ -196,6 +200,14 @@ void BME68xBSEC2Component::set_config_(const uint8_t *config, uint32_t len) {
   if (this->bsec_status_ == BSEC_OK) {
     this->bsec2_blob_configured_ = true;
   }
+}
+
+bool BME68xBSEC2Component::sample_rate_mismatch_is_expected_ulp_lp_override_() const {
+  if (this->bsec_status_ != BSEC_W_SU_SAMPLERATEMISMATCH || this->sample_rate_ != SAMPLE_RATE_ULP) {
+    return false;
+  }
+  return this->temperature_sample_rate_ == SAMPLE_RATE_LP || this->pressure_sample_rate_ == SAMPLE_RATE_LP ||
+         this->humidity_sample_rate_ == SAMPLE_RATE_LP;
 }
 
 float BME68xBSEC2Component::calc_sensor_sample_rate_(SampleRate sample_rate) {

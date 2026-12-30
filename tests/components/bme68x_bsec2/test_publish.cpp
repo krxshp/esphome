@@ -39,6 +39,7 @@ class BSEC2PublishTest : public ::testing::Test {
  protected:
   void SetUp() override {
     bsec2_double::get_state_calls = 0;
+    bsec2_double::update_subscription_status = BSEC_OK;
     this->add_(this->temperature, "temperature");
     this->add_(this->pressure, "pressure");
     this->add_(this->humidity, "humidity");

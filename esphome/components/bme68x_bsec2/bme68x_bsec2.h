@@ -103,6 +103,9 @@ class BME68xBSEC2Component : public Component {
   void set_config_(const uint8_t *config, u_int32_t len);
   float calc_sensor_sample_rate_(SampleRate sample_rate);
   void update_subscription_();
+  // Docs allow LP overrides on temperature, pressure and humidity while the hub stays ULP.
+  // BSEC2 reports that mix as BSEC_W_SU_SAMPLERATEMISMATCH; other nonzero subscription statuses stay fatal.
+  bool sample_rate_mismatch_is_expected_ulp_lp_override_() const;
 
   void run_();
   void read_(int64_t trigger_time_ns);
